@@ -1,10 +1,10 @@
 #ifndef _WAKEMAN_STRUCT_H
 #define _WAKEMAN_STRUCT_H
+#include <EGL/egl.h>
 #include <wayland-client.h>
-#include <cairo/cairo.h>
-#include "background-video.h"
+#include <wayland-egl.h>
+
 #include "common.h"
-#include "pool-buffer.h"
 
 struct wakeman_ipc_state {
 	struct wl_list configs;  // struct wakeman_ipc_output_config::link
@@ -12,23 +12,19 @@ struct wakeman_ipc_state {
 
 enum wakeman_bg_type {
 	WAKEMAN_BG_COLOR,
-	WAKEMAN_BG_IMAGE,
-	WAKEMAN_BG_VIDEO,
+	WAKEMAN_BG_MEDIA,
 };
 
 struct wakeman_ipc_output_config {
 	char *output;
 	enum wakeman_bg_type type;
 	uint32_t color;
-	cairo_surface_t *image;
-	struct wakeman_video_player *player;
 	enum background_mode mode;
 	struct wl_list link;
 };
 
 struct wakeman_playlist_item {
 	char *path;          // full path
-	bool is_video;       // true if treated as video
 	char *url_path;      // "<path>.url" if exists (optional)
 	struct wl_list link; // for state.playlist
 };
@@ -53,6 +49,13 @@ struct wakeman_state {
 	enum background_mode mode;
 
 	int ipc_fd;               // Unix socket listener, -1 if disabled
+	struct wakeman_mpv_backend *mpv;
+	bool mpv_render_initialized;
+
+	EGLDisplay egl_display;
+	EGLContext egl_context;
+	EGLConfig  egl_config;
+	bool egl_initialized;
 };
 
 struct wakeman_output {
@@ -68,12 +71,13 @@ struct wakeman_output {
 	struct wl_callback *frame_callback;
 	struct wl_surface *surface;
 	struct zwlr_layer_surface_v1 *layer_surface;
-	struct pool_buffer buffers[2];
-	struct pool_buffer *current_buffer;
+
+	struct wl_egl_window *egl_window;
+	EGLSurface egl_surface;
 
 	uint32_t width, height;
 	int32_t scale;
-    uint32_t last_frame_time;
+	uint32_t last_frame_time;
 
 	struct wl_list link;
 };

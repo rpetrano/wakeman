@@ -15,6 +15,7 @@ static const char *verbosity_colors[] = {
 	[LOG_ERROR ] = "\x1B[1;31m",
 	[LOG_INFO  ] = "\x1B[1;34m",
 	[LOG_DEBUG ] = "\x1B[1;30m",
+	[LOG_TRACE ] = "\x1B[0;37m",
 };
 
 void wakeman_log_init(enum log_importance verbosity) {

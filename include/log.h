@@ -10,7 +10,8 @@ enum log_importance {
 	LOG_ERROR = 1,
 	LOG_INFO = 2,
 	LOG_DEBUG = 3,
-	LOG_IMPORTANCE_LAST, // TODO: rename to TRACE?
+	LOG_TRACE = 4,
+	LOG_IMPORTANCE_LAST,
 };
 
 void wakeman_log_init(enum log_importance verbosity);

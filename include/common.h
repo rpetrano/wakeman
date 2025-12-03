@@ -2,7 +2,6 @@
 #define _WAKEMAN_COMMON_H
 #include <stdbool.h>
 #include <wayland-client.h>
-#include <cairo/cairo.h>
 
 #define WAKEMAN_DEFAULT_SOCKET_FMT "/run/user/%d/wakeman.sock"
 

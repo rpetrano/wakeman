@@ -24,14 +24,13 @@ if is_freebsd
 	add_project_arguments('-D_C17_SOURCE', language: 'c')
 endif
 
-wayland_client = dependency('wayland-client')
-wayland_protos = dependency('wayland-protocols', version: '>=1.14')
-cairo          = dependency('cairo')
-gdk_pixbuf     = dependency('gdk-pixbuf-2.0', required: get_option('gdk-pixbuf'))
-libavcodec     = dependency('libavcodec')
-libavformat    = dependency('libavformat')
-libswscale     = dependency('libswscale')
-libavutil      = dependency('libavutil')
+wayland_client = dependency('wayland-client', required: true)
+wayland_protos = dependency('wayland-protocols', version: '>=1.14', required: true)
+libmpv         = dependency('mpv', required: true)
+egl            = dependency('egl', required: true)
+glesv2         = dependency('glesv2', required: true)
+wayland_egl    = dependency('wayland-egl', required: true)
+libmagic       = dependency('libmagic', required: true)
 
 git = find_program('git', required: false)
 scdoc = find_program('scdoc', required: get_option('man-pages'))
@@ -94,10 +93,7 @@ client_protos = declare_dependency(
 	sources: client_protos_headers,
 )
 
-gdk_pixbuf_enabled = gdk_pixbuf.found() and get_option('gdk-pixbuf').allowed()
-
 conf_data = configuration_data()
-conf_data.set10('HAVE_GDK_PIXBUF', gdk_pixbuf_enabled)
 
 subdir('include')
 wakeman_inc = include_directories('include')
@@ -114,28 +110,24 @@ executable('wakeman-swaybg',
 )
 
 dependencies = [
-	cairo,
 	client_protos,
 	wayland_client,
-	libavcodec,
-	libavformat,
-	libswscale,
-	libavutil,
+	libmpv,
+	egl,
+	glesv2,
+	wayland_egl,
+	libmagic,
 ]
-
-if gdk_pixbuf_enabled
-  dependencies += gdk_pixbuf
-endif
 
 sources = [
 	'main.c',
 	'log.c',
-	'background-image.c',
-	'background-video.c',
-	'pool-buffer.c',
-	'cairo.c',
-    'playlist.c',
-    'common.c',
+	'playlist.c',
+	'common.c',
+	'mpv-backend.c',
+	'egl-backend.c',
+	'wayland.c',
+	'ipc.c',
 ]
 
 executable('wakeman',

@@ -44,7 +44,7 @@ static int send_commands(char **commands, int count, const char *socket_path) {
 			close(fd);
 			return -1;
 		}
-		wakeman_log(LOG_IMPORTANCE_LAST, "sent command: %s", commands[i]);
+		wakeman_log(LOG_TRACE, "sent command: %s", commands[i]);
 	}
 
 	bool expect_reply = false;
@@ -53,13 +53,13 @@ static int send_commands(char **commands, int count, const char *socket_path) {
 	}
 
 	if (expect_reply) {
-		wakeman_log(LOG_IMPORTANCE_LAST, "waiting for reply of command: ");
+		wakeman_log(LOG_TRACE, "waiting for reply of command: ");
 		char buf[4096];
 		ssize_t n;
 		while ((n = read(fd, buf, sizeof(buf))) > 0) {
-			wakeman_log(LOG_IMPORTANCE_LAST, "command reply read %d", (int) n);
+			wakeman_log(LOG_TRACE, "command reply read %d", (int) n);
 			if (fwrite(buf, 1, (size_t)n, stdout) < (size_t)n) {
-				wakeman_log(LOG_IMPORTANCE_LAST, "error writing command output");
+				wakeman_log(LOG_TRACE, "error writing command output");
 				break;
 			}
 		}
@@ -107,7 +107,7 @@ static int parse_command_line(int argc, char **argv, char **commands, int comman
 		"      --delete-current    Delete current item (asks for confirmation)\n"
 		"      --shutdown          Shut down the daemon\n"
 		"      --status            Print daemon status\n"
-        "      --next-mode         Cycle to the next background mode\n"
+		"      --next-mode         Cycle to the next background mode\n"
 		"      --socket PATH       Override default IPC socket path\n"
 		"  -h, --help              Show this help\n";
 
@@ -115,7 +115,7 @@ static int parse_command_line(int argc, char **argv, char **commands, int comman
 	while ((opt = getopt_long(argc, argv, "d:s:c:m:S:h", long_options, NULL)) != -1) {
 		switch (opt) {
 		case 'd': { // SET_DIR
-			size_t len = strlen(optarg) + 8;
+			size_t len = strlen(optarg) + 9;
 			char *cmd = malloc(len);
 			snprintf(cmd, len, "SET_DIR %s", optarg);
 			commands[cmd_count++] = cmd;
