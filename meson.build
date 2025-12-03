@@ -94,16 +94,28 @@ client_protos = declare_dependency(
 	sources: client_protos_headers,
 )
 
+gdk_pixbuf_enabled = gdk_pixbuf.found() and get_option('gdk-pixbuf').allowed()
 
 conf_data = configuration_data()
-conf_data.set10('HAVE_GDK_PIXBUF', gdk_pixbuf.found())
+conf_data.set10('HAVE_GDK_PIXBUF', gdk_pixbuf_enabled)
 
 subdir('include')
+wakeman_inc = include_directories('include')
+
+executable('wakeman-swaybg',
+	[
+		'swaybg.c',
+		'common.c',
+		'log.c',
+	],
+	include_directories: [wakeman_inc],
+	dependencies: [ ],
+	install: true,
+)
 
 dependencies = [
 	cairo,
 	client_protos,
-	gdk_pixbuf,
 	wayland_client,
 	libavcodec,
 	libavformat,
@@ -111,16 +123,20 @@ dependencies = [
 	libavutil,
 ]
 
+if gdk_pixbuf_enabled
+  dependencies += gdk_pixbuf
+endif
+
 sources = [
 	'main.c',
 	'log.c',
 	'background-image.c',
 	'background-video.c',
 	'pool-buffer.c',
-	'cairo.c'
+	'cairo.c',
+    'playlist.c',
+    'common.c',
 ]
-
-wakeman_inc = include_directories('include')
 
 executable('wakeman',
 	sources,

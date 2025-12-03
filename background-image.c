@@ -3,24 +3,6 @@
 #include "cairo.h"
 #include "log.h"
 
-enum background_mode parse_background_mode(const char *mode) {
-	if (strcmp(mode, "stretch") == 0) {
-		return BACKGROUND_MODE_STRETCH;
-	} else if (strcmp(mode, "fill") == 0) {
-		return BACKGROUND_MODE_FILL;
-	} else if (strcmp(mode, "fit") == 0) {
-		return BACKGROUND_MODE_FIT;
-	} else if (strcmp(mode, "center") == 0) {
-		return BACKGROUND_MODE_CENTER;
-	} else if (strcmp(mode, "tile") == 0) {
-		return BACKGROUND_MODE_TILE;
-	} else if (strcmp(mode, "solid_color") == 0) {
-		return BACKGROUND_MODE_SOLID_COLOR;
-	}
-	wakeman_log(LOG_ERROR, "Unsupported background mode: %s", mode);
-	return BACKGROUND_MODE_INVALID;
-}
-
 cairo_surface_t *load_background_image(const char *path) {
 	cairo_surface_t *image;
 #if HAVE_GDK_PIXBUF
@@ -37,7 +19,7 @@ cairo_surface_t *load_background_image(const char *path) {
 	image = cairo_image_surface_create_from_png(path);
 #endif // HAVE_GDK_PIXBUF
 	if (!image) {
-		wakeman_log(LOG_ERROR, "Failed to read background image.");
+		wakeman_log(LOG_ERROR, "Failed to read background image: %s", path);
 		return NULL;
 	}
 	if (cairo_surface_status(image) != CAIRO_STATUS_SUCCESS) {
@@ -110,10 +92,10 @@ void render_background_image(cairo_t *cairo, cairo_surface_t *image,
 		cairo_set_source(cairo, pattern);
 		break;
 	}
-	case BACKGROUND_MODE_SOLID_COLOR:
 	case BACKGROUND_MODE_INVALID:
-		assert(0);
-		break;
+		wakeman_log(LOG_ERROR,
+					"render_background_image called with unsupported mode %d", mode);
+		return;
 	}
 	cairo_paint(cairo);
 	cairo_restore(cairo);
