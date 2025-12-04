@@ -287,8 +287,7 @@ bool wakeman_render_video_mpv(struct wakeman_output *output, int buffer_width, i
 	}
 
 	// Background color (match your color config)
-	struct wakeman_ipc_output_config *cfg = output->config;
-	uint32_t col = cfg ? cfg->color : state->color;
+	uint32_t col = state->color;
 	float r = ((col >> 24) & 0xFF) / 255.0f;
 	float g = ((col >> 16) & 0xFF) / 255.0f;
 	float b = ((col >>  8) & 0xFF) / 255.0f;

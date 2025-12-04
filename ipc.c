@@ -17,16 +17,6 @@
 
 // ----------------- helpers local to ipc.c -----------------
 
-static struct wakeman_ipc_output_config *wakeman_get_global_config(
-		struct wakeman_state *state) {
-	if (wl_list_empty(&state->configs)) {
-		return NULL;
-	}
-	struct wakeman_ipc_output_config *cfg;
-	cfg = wl_container_of(state->configs.next, cfg, link);
-	return cfg;
-}
-
 static const char *wakeman_sort_mode_name(enum wakeman_sort_mode m) {
 	switch (m) {
 	case WAKEMAN_SORT_MTIME:      return "mtime";
@@ -110,23 +100,15 @@ int wakeman_ipc_listen(void) {
 
 void wakeman_reload_current_media(struct wakeman_state *state) {
 	struct wakeman_playlist_item *item = state->current;
-	struct wakeman_ipc_output_config *cfg =
-		wakeman_get_global_config(state);
 
 	wakeman_log(LOG_INFO, "Reloading media for current item %s",
 			item ? item->path : "(none)");
-
-	if (!cfg) {
-		wakeman_log(LOG_ERROR, "No global config to load media into");
-		return;
-	}
 
 	// Stop any previous playback if no item
 	if (!item) {
 		if (state->mpv) {
 			wakeman_mpv_stop(state->mpv);
 		}
-		cfg->type = WAKEMAN_BG_COLOR;
 		goto out;
 	}
 
@@ -135,9 +117,6 @@ void wakeman_reload_current_media(struct wakeman_state *state) {
 		wakeman_mpv_load_file(state->mpv, item->path);
 		wakeman_mpv_set_muted(state->mpv, state->muted);
 		wakeman_mpv_set_mode(state->mpv, state->mode);
-		cfg->type = WAKEMAN_BG_MEDIA;
-	} else {
-		cfg->type = WAKEMAN_BG_COLOR;
 	}
 
 out:
@@ -253,10 +232,6 @@ static void wakeman_handle_command(struct wakeman_state *state, const char *line
 		const char *color = line + 10;
 		state->color = parse_color(color);
 
-		struct wakeman_ipc_output_config *cfg = wakeman_get_global_config(state);
-		if (cfg) {
-			cfg->color = state->color;
-		}
 		struct wakeman_output *output;
 		wl_list_for_each(output, &state->outputs, link) {
 			if (output->layer_surface) {
@@ -282,10 +257,6 @@ static void wakeman_handle_command(struct wakeman_state *state, const char *line
 		enum background_mode mode = parse_background_mode(m);
 		if (mode != BACKGROUND_MODE_INVALID) {
 			state->mode = mode;
-			struct wakeman_ipc_output_config *cfg = wakeman_get_global_config(state);
-			if (cfg) {
-				cfg->mode = state->mode;
-			}
 			if (state->mpv) {
 				wakeman_mpv_set_mode(state->mpv, state->mode);
 			}
@@ -302,10 +273,6 @@ static void wakeman_handle_command(struct wakeman_state *state, const char *line
 	if (strcmp(line, "NEXT_MODE") == 0) {
 		state->mode = wakeman_next_mode(state->mode);
 
-		struct wakeman_ipc_output_config *cfg = wakeman_get_global_config(state);
-		if (cfg) {
-			cfg->mode = state->mode;
-		}
 		if (state->mpv) {
 			wakeman_mpv_set_mode(state->mpv, state->mode);
 		}

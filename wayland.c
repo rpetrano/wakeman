@@ -141,30 +141,12 @@ static void xdg_output_handle_logical_size(void *data,
 	// Who cares
 }
 
-static void find_config(struct wakeman_output *output, const char *name) {
-	struct wakeman_ipc_output_config *config = NULL;
-	wl_list_for_each(config, &output->state->configs, link) {
-		if (strcmp(config->output, name) == 0) {
-			output->config = config;
-			return;
-		} else if (!output->config && strcmp(config->output, "*") == 0) {
-			output->config = config;
-		}
-	}
-}
-
 static void xdg_output_handle_name(void *data,
 		struct zxdg_output_v1 *xdg_output, const char *name) {
 	struct wakeman_output *output = data;
 	output->name = strdup(name);
 
 	wakeman_log(LOG_DEBUG, "xdg_output_handle_name %s", name);
-
-	// If description was sent first, the config may already be populated. If
-	// there is an identifier config set, keep it.
-	if (!output->config || strcmp(output->config->output, "*") == 0) {
-		find_config(output, name);
-	}
 }
 
 static void xdg_output_handle_description(void *data,
@@ -183,8 +165,6 @@ static void xdg_output_handle_description(void *data,
 		}
 		strncpy(output->identifier, description, length);
 		output->identifier[length - 1] = '\0';
-
-		find_config(output, output->identifier);
 	}
 }
 
@@ -221,14 +201,10 @@ static void create_layer_surface(struct wakeman_output *output) {
 static void xdg_output_handle_done(void *data,
 		struct zxdg_output_v1 *xdg_output) {
 	struct wakeman_output *output = data;
-	wakeman_log(LOG_DEBUG, "xdg_output_handle_dones");
-	if (!output->config) {
-		wakeman_log(LOG_DEBUG, "Could not find config for output %s (%s)",
-				output->name, output->identifier);
-		destroy_wakeman_output(output);
-	} else if (!output->layer_surface) {
-		wakeman_log(LOG_DEBUG, "Found config %s for output %s (%s)",
-				output->config->output, output->name, output->identifier);
+	wakeman_log(LOG_DEBUG, "xdg_output_handle_done for %s (%s)",
+			output->name ? output->name : "(noname)",
+			output->identifier ? output->identifier : "(noid)");
+	if (!output->layer_surface) {
 		create_layer_surface(output);
 	}
 }

@@ -6,23 +6,6 @@
 
 #include "common.h"
 
-struct wakeman_ipc_state {
-	struct wl_list configs;  // struct wakeman_ipc_output_config::link
-};
-
-enum wakeman_bg_type {
-	WAKEMAN_BG_COLOR,
-	WAKEMAN_BG_MEDIA,
-};
-
-struct wakeman_ipc_output_config {
-	char *output;
-	enum wakeman_bg_type type;
-	uint32_t color;
-	enum background_mode mode;
-	struct wl_list link;
-};
-
 struct wakeman_playlist_item {
 	char *path;          // full path
 	char *url_path;      // "<path>.url" if exists (optional)
@@ -35,8 +18,7 @@ struct wakeman_state {
 	struct wl_shm *shm;
 	struct zwlr_layer_shell_v1 *layer_shell;
 	struct zxdg_output_manager_v1 *xdg_output_manager;
-	struct wl_list configs;  // struct wakeman_ipc_output_config::link
-	struct wl_list outputs;  // struct wakeman_ipc_output::link
+	struct wl_list outputs;  // struct wakeman_output::link
 	bool run_display;
 
 	struct wl_list playlist;  // list of wakeman_playlist_item::link
@@ -66,7 +48,6 @@ struct wakeman_output {
 	char *identifier;
 
 	struct wakeman_state *state;
-	struct wakeman_ipc_output_config *config;
 
 	struct wl_callback *frame_callback;
 	struct wl_surface *surface;
@@ -83,3 +64,4 @@ struct wakeman_output {
 };
 
 #endif
+

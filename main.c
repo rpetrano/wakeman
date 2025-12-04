@@ -36,18 +36,6 @@ static void wakeman_handle_signal(int signo) {
 	g_terminate = 1;
 }
 
-static void wakeman_free_configs(struct wakeman_state *state) {
-	if (!state) {
-		return;
-	}
-	struct wakeman_ipc_output_config *cfg, *tmp;
-	wl_list_for_each_safe(cfg, tmp, &state->configs, link) {
-		wl_list_remove(&cfg->link);
-		free(cfg->output);
-		free(cfg);
-	}
-}
-
 static void wakeman_print_usage(const char *progname) {
 	fprintf(stderr,
 		"Usage: %s [options]\n"
@@ -110,7 +98,6 @@ int main(int argc, char **argv) {
 
 	struct wakeman_state state = {0};
 	state.mpv_render_initialized = false;
-	wl_list_init(&state.configs);
 	wl_list_init(&state.outputs);
 	wl_list_init(&state.playlist);
 
@@ -134,22 +121,6 @@ int main(int argc, char **argv) {
 	}
 
 	wakeman_build_playlist(&state);
-
-	// create global config "*"
-	struct wakeman_ipc_output_config *cfg =
-		calloc(1, sizeof(*cfg));
-	if (!cfg) {
-		wakeman_log(LOG_ERROR, "Out of memory creating global config");
-		return 1;
-	}
-	cfg->output = strdup("*");
-	cfg->type   = WAKEMAN_BG_COLOR;
-	cfg->color  = state.color;
-	cfg->mode   = state.mode;
-	wl_list_insert(&state.configs, &cfg->link);
-
-	// This will just set type/color initially; mpv is still NULL here -> safe.
-	wakeman_reload_current_media(&state);
 
 	// Wayland + EGL + mpv setup
 	if (!wakeman_wayland_connect(&state)) {
@@ -178,10 +149,11 @@ int main(int argc, char **argv) {
 		return 1;
 	}
 
-	int wl_fd = wakeman_wayland_get_fd(&state);
-
-	state.run_display = true;
 	wl_display_roundtrip(state.display);
+	wakeman_reload_current_media(&state);
+
+	int wl_fd = wakeman_wayland_get_fd(&state);
+	state.run_display = true;
 
 	while (state.run_display) {
 		if (g_terminate) {
@@ -245,7 +217,6 @@ int main(int argc, char **argv) {
 	wakeman_clear_playlist(&state);
 	free(state.root_path);
 	state.root_path = NULL;
-	wakeman_free_configs(&state);
 
 	return 0;
 }
